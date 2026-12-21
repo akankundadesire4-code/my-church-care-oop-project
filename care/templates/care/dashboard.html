@@ -1,13 +1,70 @@
 {% extends "care/base.html" %}
 {% block title %}Care Dashboard{% endblock %}
 {% block content %}
-<h2 class="mb-3">Care overview</h2>
+<h2 class="mb-1">Care overview</h2>
+<p class="text-muted">Cases and coverage are limited to your assigned units and responsibilities.</p>
 <div class="row g-3 mb-4">
-  {% for label,value in stats.items %}<div class="col-md-2"><div class="card"><div class="card-body"><div class="text-muted text-capitalize">{{ label|cut:"_" }}</div><div class="stat">{{ value }}</div></div></div></div>{% endfor %}
+  {% for label,value in stats.items %}
+  <div class="col-md-3 col-lg-2">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-muted text-capitalize">{{ label|cut:"_" }}</div>
+      <div class="stat">{{ value }}</div>
+    </div></div>
+  </div>
+  {% endfor %}
 </div>
 <div class="row g-3">
-  <div class="col-lg-7"><div class="card"><div class="card-header bg-white">Upcoming and overdue cases</div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Case</th><th>Owner</th><th>Status</th><th>Due</th></tr></thead><tbody>{% for case in cases %}<tr><td><a href="{% url 'care:case_detail' case.pk %}">{{ case.summary }}</a></td><td>{{ case.owner }}</td><td>{{ case.get_status_display }}</td><td>{{ case.due_date }}</td></tr>{% empty %}<tr><td colspan="4">No cases yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
-  <div class="col-lg-5"><div class="card"><div class="card-header bg-white">Cases by category</div><div class="card-body"><canvas id="categoryChart"></canvas></div></div></div>
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header bg-white">Upcoming and overdue cases</div>
+      <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>Case</th><th>Owner</th><th>Status</th><th>Due</th></tr></thead>
+        <tbody>
+        {% for case in cases %}
+          <tr>
+            <td><a href="{% url 'care:case_detail' case.pk %}">{{ case.summary }}</a></td>
+            <td>{{ case.owner }}</td><td>{{ case.get_status_display }}</td><td>{{ case.due_date }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4">No cases in your scope.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header bg-white" id="category-chart-title">Cases by category</div>
+      <div class="card-body">
+        <canvas id="categoryChart" role="img" aria-labelledby="category-chart-title"
+                aria-describedby="category-chart-data"></canvas>
+        <div id="category-chart-data" class="table-responsive mt-3">
+          <table class="table table-sm mb-0" aria-label="Cases by category data">
+            <thead><tr><th scope="col">Category</th><th scope="col">Cases</th></tr></thead>
+            <tbody>
+            {% for label,value in category_counts.items %}
+              <tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
+{{ category_counts|json_script:"category-counts" }}
 {% endblock %}
-{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script><script>new Chart(document.getElementById('categoryChart'),{type:'bar',data:{labels:{% for label,value in category_counts.items %}'{{ label }}'{% if not forloop.last %},{% endif %}{% endfor %},datasets:[{label:'Cases',data:{% for label,value in category_counts.items %}{{ value }}{% if not forloop.last %},{% endif %}{% endfor %},backgroundColor:'#0d6efd'}]},options:{responsive:true}});</script>{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script>
+  const categoryCounts = JSON.parse(document.getElementById("category-counts").textContent);
+  new Chart(document.getElementById("categoryChart"), {
+    type: "bar",
+    data: {
+      labels: Object.keys(categoryCounts),
+      datasets: [{label: "Cases", data: Object.values(categoryCounts), backgroundColor: "#0d6efd"}]
+    },
+    options: {responsive: true, plugins: {title: {display: true, text: "Cases by category"}}}
+  });
+</script>
+{% endblock %}

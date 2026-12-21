@@ -1,0 +1,16 @@
+{% extends "care/base.html" %}
+{% block title %}Organisation Structure{% endblock %}
+{% block content %}
+<h2>Organisation structure</h2>
+<p class="text-muted">Units shown here are limited to your assigned scope.</p>
+<div class="card"><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>Level</th><th>Unit</th><th>Parent unit</th></tr></thead>
+  <tbody>
+    {% for unit in units %}
+      <tr><td>{{ unit.get_level_display }}</td><td>{{ unit.name }}</td><td>{{ unit.parent|default:"None" }}</td></tr>
+    {% empty %}
+      <tr><td colspan="3">No units in your scope.</td></tr>
+    {% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

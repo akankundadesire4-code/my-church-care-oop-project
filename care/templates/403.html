@@ -1,0 +1,9 @@
+{% extends "care/base.html" %}
+{% block title %}Access denied{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <h2>Access denied</h2>
+  <p>You do not have permission to access this page or case in your assigned role and unit scope.</p>
+  <a class="btn btn-primary" href="{% url 'care:dashboard' %}">Return to dashboard</a>
+</div></div>
+{% endblock %}

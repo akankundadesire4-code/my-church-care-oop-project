@@ -1,3 +1,72 @@
 {% extends "care/base.html" %}
 {% block title %}{{ case.summary }}{% endblock %}
-{% block content %}<div class="row g-3"><div class="col-lg-7"><div class="card"><div class="card-body"><h2>{{ case.summary }}</h2><p><strong>Person:</strong> {{ case.person }}<br><strong>Owner:</strong> {{ case.owner }}<br><strong>Category:</strong> {{ case.get_category_display }}<br><strong>Status:</strong> {{ case.get_status_display }}<br><strong>Due:</strong> {{ case.due_date }}</p><p>{{ case.notes|default:"No additional notes." }}</p><h5 class="mt-4">Action timeline</h5>{% for action in case.actions.all %}<div class="border-start border-primary ps-3 mb-3"><strong>{{ action.get_action_type_display }}</strong> - {{ action.get_outcome_display }}<br><small>{{ action.created_at|date:"M d, Y H:i" }} by {{ action.recorded_by }}</small><p class="mb-0">{{ action.notes }}</p></div>{% empty %}<p>No actions recorded.</p>{% endfor %}</div></div></div><div class="col-lg-5"><div class="card"><div class="card-body"><h4>Record care action</h4><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Save action</button></form></div></div></div></div>{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-body">
+      <h2>{{ case.summary }}</h2>
+      <p>
+        <strong>Person:</strong> {{ case.person }}<br>
+        <strong>Owner:</strong> {{ case.owner }}<br>
+        <strong>Category:</strong> {{ case.get_category_display }}<br>
+        <strong>Status:</strong> {{ case.get_status_display }}<br>
+        <strong>Due:</strong> {{ case.due_date }}
+      </p>
+      <h5>Assignment reason</h5>
+      <p>{{ case.assignment_reason|default:"No assignment reason recorded." }}</p>
+      <h5 class="mt-4">Case status history</h5>
+      {% for event in case.status_history.all %}
+        <div class="border-start border-secondary ps-3 mb-3">
+          <strong>{{ event.get_from_status_display|default:"Created" }} &rarr; {{ event.get_to_status_display }}</strong><br>
+          <small>{{ event.created_at|date:"M d, Y H:i" }} by {{ event.changed_by|default:"System" }}</small>
+          {% if event.note %}<p class="mb-0">{{ event.note }}</p>{% endif %}
+        </div>
+      {% empty %}
+        <p>No status changes recorded.</p>
+      {% endfor %}
+
+      <h5 class="mt-4">Care action timeline</h5>
+      {% for action in case.actions.all %}
+        <div class="border-start border-primary ps-3 mb-3">
+          <strong>{{ action.get_action_type_display }} - {{ action.get_outcome_display }}</strong><br>
+          <small>{{ action.created_at|date:"M d, Y H:i" }} by {{ action.recorded_by }}</small>
+          <p class="mb-0">{{ action.notes }}</p>
+          {% if action.next_action_due %}<small>Next review: {{ action.next_action_due }}</small>{% endif %}
+        </div>
+      {% empty %}
+        <p>No actions recorded.</p>
+      {% endfor %}
+
+      {% if case.escalations.exists %}
+        <h5 class="mt-4">Escalation record</h5>
+        {% for escalation in case.escalations.all %}
+          <div class="border-start border-warning ps-3 mb-3">
+            <strong>{{ escalation.from_unit }} &rarr; {{ escalation.to_unit }}</strong><br>
+            <small>{{ escalation.created_at|date:"M d, Y H:i" }}</small>
+            <p class="mb-0">{{ escalation.reason }}</p>
+            <small>Previous owner: {{ escalation.previous_owner }}; new owner: {{ escalation.new_owner|default:"Unassigned at next level" }}</small>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-body">
+      <h4>Record care action</h4>
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="form_type" value="action">
+        {{ form.as_p }}
+        <button class="btn btn-primary">Save action</button>
+      </form>
+    </div></div>
+    <div class="card"><div class="card-body">
+      <h4>Change case status</h4>
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="form_type" value="status">
+        {{ status_form.as_p }}
+        <button class="btn btn-outline-primary">Update status</button>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

@@ -67,10 +67,26 @@ class CareCase(TimeStampedModel):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="OPEN")
     summary = models.CharField(max_length=200)
     notes = models.TextField(blank=True)
+    assignment_reason = models.TextField(blank=True)
     due_date = models.DateField()
 
     def __str__(self):
         return f"{self.summary} - {self.get_status_display()}"
+
+
+class CaseStatusHistory(TimeStampedModel):
+    case = models.ForeignKey(CareCase, on_delete=models.CASCADE, related_name="status_history")
+    from_status = models.CharField(max_length=20, choices=CareCase.STATUS_CHOICES, null=True, blank=True)
+    to_status = models.CharField(max_length=20, choices=CareCase.STATUS_CHOICES)
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name="case_status_changes")
+    note = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return f"{self.case_id}: {self.from_status or 'NEW'} -> {self.to_status}"
 
 
 class CareAction(TimeStampedModel):
@@ -102,3 +118,24 @@ class NotificationLog(TimeStampedModel):
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     channel = models.CharField(max_length=20)
     message = models.CharField(max_length=300)
+
+
+class EscalationRecord(TimeStampedModel):
+    case = models.ForeignKey(CareCase, on_delete=models.CASCADE, related_name="escalations")
+    from_unit = models.ForeignKey(OrganisationalUnit, null=True, on_delete=models.PROTECT,
+                                  related_name="escalations_from")
+    to_unit = models.ForeignKey(OrganisationalUnit, on_delete=models.PROTECT,
+                                related_name="escalations_to")
+    previous_owner = models.ForeignKey(PersonProfile, on_delete=models.PROTECT,
+                                       related_name="escalations_from_cases")
+    new_owner = models.ForeignKey(PersonProfile, null=True, blank=True, on_delete=models.PROTECT,
+                                  related_name="escalations_to_cases")
+    reason = models.CharField(max_length=300)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name="case_escalations")
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"Case {self.case_id} escalated to {self.to_unit}"

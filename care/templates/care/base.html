@@ -12,6 +12,10 @@
   <a class="navbar-brand" href="{% url 'care:dashboard' %}">Church Care System</a>
   <div><a class="btn btn-outline-light btn-sm" href="{% url 'care:case_list' %}">Cases</a>
   <a class="btn btn-light btn-sm" href="{% url 'care:case_create' %}">New case</a>
+  <a class="btn btn-outline-light btn-sm" href="{% url 'care:report' %}">Reports</a>
+  <a class="btn btn-outline-light btn-sm" href="{% url 'care:unit_structure' %}">Units</a>
+  <a class="btn btn-outline-light btn-sm" href="{% url 'care:notification_log' %}">Notifications</a>
+  {% if user.is_staff %}<a class="btn btn-outline-light btn-sm" href="{% url 'admin:index' %}">Admin</a>{% endif %}
   {% if user.is_authenticated %}<form class="d-inline" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-link text-white btn-sm">Logout</button></form>{% endif %}</div>
 </div></nav>
 <main class="container">{% block content %}{% endblock %}</main>
